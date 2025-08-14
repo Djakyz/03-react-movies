@@ -1,0 +1,47 @@
+import axios from "axios";
+import type { Movie, Video } from "../types/movie";
+
+const API_KEY = import.meta.env.VITE_TMDB_TOKEN;
+const BASE_URL = "https://api.themoviedb.org/3";
+
+const tmdbAxios = axios.create({
+  baseURL: BASE_URL,
+  headers: {
+    Authorization: `Bearer ${API_KEY}`,
+    accept: "application/json",
+  },
+});
+
+export async function fetchMovies(
+  query: string,
+  page: number = 1
+): Promise<Movie[]> {
+  const response = await tmdbAxios.get<{ results: Movie[] }>("/search/movie", {
+    params: {
+      query,
+      include_adult: false,
+      language: "en-US",
+      page,
+    },
+  });
+  return response.data.results;
+}
+
+export async function getMovieTrailer(movieId: number): Promise<string | null> {
+  try {
+    const response = await tmdbAxios.get<{ results: Video[] }>(
+      `/movie/${movieId}/videos`,
+      {
+        params: { language: "en-US" },
+      }
+    );
+
+    const trailer = response.data.results.find(
+      (video) => video.type === "Trailer" && video.site === "YouTube"
+    );
+
+    return trailer ? trailer.key : null;
+  } catch {
+    return null;
+  }
+}
